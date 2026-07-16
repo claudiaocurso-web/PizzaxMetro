@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍕%3C/text%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pizzas x Metro - Sabor Gigante & Premium</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Link to our CSS file (Safe to load locally via file:// as it does not violate CORS) -->
+    <link rel="stylesheet" href="src/index.css" />
+
+    <!-- CDN Libraries: Global UMD builds that run perfectly without CORS restrictions -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Navbar -->
+      <nav class="navbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <!-- SVG Logo -->
+          <svg width="44" height="44" viewBox="0 0 100 100" style="animation: float 6s ease-in-out infinite;">
+            <path d="M 10 90 L 50 10 L 90 90 Z" fill="none" stroke="var(--primary-color)" stroke-width="8" stroke-linejoin="round" />
+            <path d="M 25 75 L 50 25 L 75 75 Z" fill="none" stroke="var(--secondary-color)" stroke-width="6" stroke-linejoin="round" />
+            <circle cx="50" cy="50" r="6" fill="var(--primary-color)" />
+            <circle cx="38" cy="68" r="5" fill="var(--secondary-color)" />
+            <circle cx="62" cy="68" r="5" fill="var(--secondary-color)" />
+            <path d="M 15 90 L 85 90" stroke="var(--primary-color)" stroke-width="8" stroke-linecap="round" />
+          </svg>
+          <div>
+            <h1 style="font-size: 1.4rem; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">PIZZA X METRO</h1>
+            <span style="font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px;">SABOR GIGANTE PREMIUM</span>
+          </div>
+        </div>
+
+        <ul class="nav-links" style="display: flex;">
+          <li><span :class="['nav-link', currentTab === 'menu' ? 'active' : '']" @click="setTab('menu')">El Menú</span></li>
+          <li><span :class="['nav-link', currentTab === 'reviews' ? 'active' : '']" @click="setTab('reviews')">Opiniones</span></li>
+          <li><span :class="['nav-link', currentTab === 'seller' ? 'active' : '']" @click="setTab('seller')">Portal Vendedor</span></li>
+          <li><span :class="['nav-link', currentTab === 'admin' ? 'active' : '']" @click="setTab('admin')">Administración</span></li>
+        </ul>
+
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div class="cart-icon-container" @click="openCart">
+            <!-- Shopping Bag Icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="{ color: cart.length > 0 ? 'var(--primary-color)' : 'white' }">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <div v-if="cart.length > 0" class="cart-badge">{{ cartQty }}</div>
+          </div>
+          <button class="btn-secondary" style="padding: 8px 12px; font-size: 0.8rem;" @click="setTab('seller')">
+            Portal Vendedor
+          </button>
+        </div>
+      </nav>
+
+      <!-- Main Content -->
+      <main style="flex: 1; padding: 100px 5% 40px 5%;">
+        
+        <!-- MENU TAB -->
+        <div v-if="currentTab === 'menu'">
+          <header class="hero">
+            <div class="hero-content">
+              <span class="badge badge-special" style="margin-bottom: 15px;">🍕 ¡Exclusivo por Metro! 🍕</span>
+              <h1 class="hero-title">La experiencia definitiva de la Pizza por Metro</h1>
+              <p class="hero-subtitle">
+                Ingredientes seleccionados cuidadosamente, especialidades con exquisito queso de cabra, opciones veganas y sin TACC para que nadie se quede afuera.
+              </p>
+              <div style="display: flex; gap: 15px; justify-content: center;">
+                <a href="#menu-seccion" class="btn-primary pulse-button">Ver Sabores</a>
+                <a href="#mapa-seccion" class="btn-secondary">Seguimiento Real</a>
+              </div>
+            </div>
+          </header>
+
+          <div id="menu-seccion" :style="{ display: 'grid', gridTemplateColumns: cart.length > 0 ? '2fr 1fr' : '1fr', gap: '30px', margin: '40px 0' }">
+            
+            <!-- Grid de Pizzas -->
+            <div>
+              <h2 style="font-size: 2rem; margin-bottom: 20px; border-left: 4px solid var(--primary-color); padding-left: 15px;">Nuestras Pizzas x Metro</h2>
+              <div class="pizza-grid">
+                <div v-for="item in menu" :key="item.id" class="glass-panel" style="overflow: hidden; display: flex; flex-direction: column;">
+                  <div style="position: relative; height: 220px; overflow: hidden;">
+                    <img :src="item.image" :alt="item.name" style="width: 100%; height: 100%; object-fit: cover;" />
+                    <span :class="['badge', item.badgeClass]" style="position: absolute; top: 15px; left: 15px;">{{ item.badge }}</span>
+                  </div>
+                  <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                      <h3 style="font-size: 1.25rem; margin-bottom: 10px;">{{ item.name }}</h3>
+                      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; font-style: italic;">
+                        ({{ item.ingredients }})
+                      </p>
+                    </div>
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Desde (1/4M):</span>
+                        <span style="font-size: 1.4rem; font-weight: 800; color: var(--secondary-color);">${{ item.price.toLocaleString() }}</span>
+                      </div>
+                      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                        <button class="btn-secondary" style="padding: 8px 4px; font-size: 0.75rem;" @click="addToCart(item, '1/4 Metro', 1)">1/4M</button>
+                        <button class="btn-secondary" style="padding: 8px 4px; font-size: 0.75rem;" @click="addToCart(item, '1/2 Metro', 1.8)">1/2M (-10%)</button>
+                        <button class="btn-primary" style="padding: 8px 4px; font-size: 0.75rem;" @click="addToCart(item, '1 Metro', 3.2)">1M (-20%)</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Combos -->
+              <h2 style="font-size: 2rem; margin-top: 50px; margin-bottom: 20px; border-left: 4px solid var(--secondary-color); padding-left: 15px;">Combos Promocionales</h2>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px;">
+                <div v-for="combo in combos" :key="combo.id" class="glass-panel" style="display: flex; overflow: hidden; height: 180px;">
+                  <img :src="combo.image" :alt="combo.name" style="width: 40%; height: 100%; object-fit: cover;" />
+                  <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                      <span class="badge badge-veg" style="font-size: 0.65rem; margin-bottom: 5px;">{{ combo.badge }}</span>
+                      <h3 style="font-size: 1.1rem; margin: 2px 0 5px 0;">{{ combo.name }}</h3>
+                      <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.2;">{{ combo.description }}</p>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <span style="font-size: 1.3rem; font-weight: 800; color: var(--accent-green);">${{ combo.price.toLocaleString() }}</span>
+                      <button class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem;" @click="addComboToCart(combo)">
+                        Añadir Combo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Carrito / Checkout -->
+            <div v-if="cart.length > 0" class="glass-panel" style="padding: 20px; position: sticky; top: 100px; height: fit-content;">
+              
+              <!-- Paso 0: Detalle Carrito -->
+              <div v-if="checkoutStep === 0">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                  <h3 style="font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 8px;">Tu Pedido</h3>
+                  <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.75rem;" @click="clearCart">Vaciar</button>
+                </div>
+                <div style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                  <div v-for="item in cart" :key="item.id" style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <div style="flex: 1; padding-right: 10px;">
+                      <h4 style="font-size: 0.9rem; margin: 0;">{{ item.name }}</h4>
+                      <span style="font-size: 0.8rem; color: var(--text-muted);">${{ item.price.toLocaleString() }} c/u</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <button style="background: none; border: none; color: var(--text-muted); cursor: pointer;" @click="updateQty(item.id, -1)">-</button>
+                      <span style="font-size: 0.9rem; font-weight: bold;">{{ item.qty }}</span>
+                      <button style="background: none; border: none; color: var(--text-muted); cursor: pointer;" @click="updateQty(item.id, 1)">+</button>
+                      <button style="background: none; border: none; color: #ff4444; cursor: pointer; margin-left: 8px;" @click="updateQty(item.id, -item.qty)">🗑️</button>
+                    </div>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; margin-bottom: 20px;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="color: var(--text-muted);">Envío:</span>
+                    <span style="color: var(--accent-green); font-weight: bold;">¡GRATIS!</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: bold;">
+                    <span>Total:</span>
+                    <span style="color: var(--primary-color);">${{ cartTotal.toLocaleString() }}</span>
+                  </div>
+                </div>
+                <button class="btn-primary" style="width: 100%; justify-content: center;" @click="checkoutStep = 1">
+                  Siguiente: Datos de Envío
+                </button>
+              </div>
+
+              <!-- Paso 1: Formulario Envío y Pago -->
+              <form v-if="checkoutStep === 1" @submit.prevent="handleCheckout">
+                <h3 style="font-size: 1.3rem; margin-bottom: 20px;">Datos y Pago</h3>
+                <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+                  <div>
+                    <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Nombre Completo</label>
+                    <input type="text" class="input-field" required v-model="customerName" placeholder="Ej. Juan Pérez" />
+                  </div>
+                  <div>
+                    <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Teléfono Móvil</label>
+                    <input type="tel" class="input-field" required v-model="customerPhone" placeholder="Ej. 11 1234-5678" />
+                  </div>
+                  <div>
+                    <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Dirección de Entrega</label>
+                    <input type="text" class="input-field" required v-model="customerAddress" placeholder="Ej. Av. Corrientes 1200" />
+                  </div>
+                  <div>
+                    <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Asignar Vendedor (Simulado)</label>
+                    <select class="input-field" v-model="selectedSeller" style="background: var(--dark-bg);">
+                      <option v-for="s in sellers" :key="s" :value="s">{{ s }}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                  <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 10px;">Método de Pago</label>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                    <button type="button" :class="['btn-secondary', paymentMethod === 'tarjeta' ? 'active' : '']" @click="paymentMethod = 'tarjeta'">Tarjeta</button>
+                    <button type="button" :class="['btn-secondary', paymentMethod === 'qr' ? 'active' : '']" @click="paymentMethod = 'qr'">Código QR</button>
+                    <button type="button" :class="['btn-secondary', paymentMethod === 'transferencia' ? 'active' : '']" @click="paymentMethod = 'transferencia'">Transf.</button>
+                  </div>
+                </div>
+
+                <!-- Detalle de pagos -->
+                <div v-if="paymentMethod === 'qr'" class="glass-panel" style="padding: 15px; border-radius: 12px; margin-bottom: 20px; text-align: center; background: rgba(255,255,255,0.02);">
+                  <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Escanea este código QR con tu celular:</p>
+                  <div style="background: white; padding: 10px; display: inline-block; border-radius: 8px; margin-bottom: 10px;">
+                    <svg width="120" height="120" viewBox="0 0 100 100">
+                      <rect width="100" height="100" fill="white" />
+                      <rect x="10" y="10" width="20" height="20" fill="black" />
+                      <rect x="70" y="10" width="20" height="20" fill="black" />
+                      <rect x="10" y="70" width="20" height="20" fill="black" />
+                      <rect x="15" y="15" width="10" height="10" fill="white" />
+                      <rect x="75" y="15" width="10" height="10" fill="white" />
+                      <rect x="15" y="75" width="10" height="10" fill="white" />
+                      <rect x="40" y="20" width="20" height="20" fill="black" />
+                      <rect x="50" y="50" width="30" height="20" fill="black" />
+                    </svg>
+                  </div>
+                  <p style="font-size: 0.85rem; color: var(--secondary-color); font-weight: bold;">Monto: ${{ cartTotal.toLocaleString() }}</p>
+                </div>
+
+                <div v-if="paymentMethod === 'transferencia'" class="glass-panel" style="padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.8rem; background: rgba(255,255,255,0.02);">
+                  <p style="font-weight: bold; margin-bottom: 5px;">Datos Bancarios:</p>
+                  <p><strong>CBU:</strong> 0000003100098765432101</p>
+                  <p><strong>Alias:</strong> pizza.metro.premium</p>
+                  <p><strong>Banco:</strong> Banco Galicia</p>
+                </div>
+
+                <div v-if="paymentMethod === 'tarjeta'" class="glass-panel" style="padding: 15px; border-radius: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.02);">
+                  <input type="text" class="input-field" style="padding: 8px 12px; font-size: 0.8rem;" placeholder="Número de Tarjeta" required />
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <input type="text" class="input-field" style="padding: 8px 12px; font-size: 0.8rem;" placeholder="MM/AA" required />
+                    <input type="text" class="input-field" style="padding: 8px 12px; font-size: 0.8rem;" placeholder="CVV" required />
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                  <button type="button" class="btn-secondary" style="flex: 1; justify-content: center;" @click="checkoutStep = 0">Atrás</button>
+                  <button type="submit" class="btn-primary" style="flex: 2; justify-content: center;">Confirmar</button>
+                </div>
+              </form>
+
+              <!-- Paso 2: Éxito -->
+              <div v-if="checkoutStep === 2" style="text-align: center; padding: 10px 0;">
+                <div style="background: rgba(0,230,118,0.15); color: var(--accent-green); width: 60px; height: 60px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 20px auto; font-size: 1.8rem; font-weight: bold;">✓</div>
+                <h3 style="font-size: 1.4rem; margin-bottom: 10px;">¡Pedido Confirmado!</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+                  Tu código de orden es <strong>{{ currentOrderId }}</strong>.
+                </p>
+                <button class="btn-primary" style="width: 100%; justify-content: center; margin-bottom: 10px;" @click="downloadReceipt">
+                  📄 Descargar Ticket PDF
+                </button>
+                <button class="btn-secondary" style="width: 100%; justify-content: center;" @click="resetCartFlow">
+                  Hacer otro Pedido
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Mapa real-time -->
+          <section id="mapa-seccion" class="glass-panel" style="padding: 30px; margin: 50px 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
+              <div>
+                <h2 style="font-size: 1.8rem; margin: 0;">Seguimiento del Delivery en Vivo</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin: 5px 0 0 0;">Ubicación de nuestro repartidor en tiempo real.</p>
+              </div>
+              <span class="badge badge-special">Tiempo Estimado: 25-35 min</span>
+            </div>
+            
+            <div style="height: 350px; background: #13131a; border-radius: 16px; position: relative; overflow: hidden; border: 1px solid var(--card-border);">
+              <div style="position: absolute; width: 100%; height: 100%; opacity: 0.1; background-image: radial-gradient(circle, #fff 10%, transparent 11%), linear-gradient(0deg, transparent 24%, #fff 25%, #fff 26%, transparent 27%, transparent 74%, #fff 75%, #fff 76%, transparent 77%), linear-gradient(90deg, transparent 24%, #fff 25%, #fff 26%, transparent 27%, transparent 74%, #fff 75%, #fff 76%, transparent 77%); background-size: 50px 50px;"></div>
+              
+              <div style="position: absolute; top: 40%; left: 30%; transform: translate(-50%, -50%); text-align: center; z-index: 5;">
+                <div style="background: var(--primary-color); color: white; padding: 8px; border-radius: 50%; box-shadow: 0 0 15px var(--primary-color); display: inline-block;">🍕</div>
+                <div style="font-size: 0.75rem; font-weight: bold; margin-top: 4px; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 4px;">Sucursal</div>
+              </div>
+
+              <div style="position: absolute; top: 74%; left: 75%; transform: translate(-50%, -50%); text-align: center; z-index: 5;">
+                <div style="background: var(--accent-green); color: white; padding: 8px; border-radius: 50%; box-shadow: 0 0 15px var(--accent-green); display: inline-block;">🏠</div>
+                <div style="font-size: 0.75rem; font-weight: bold; margin-top: 4px; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 4px;">Tu Casa</div>
+              </div>
+
+              <div :style="{ position: 'absolute', top: deliveryProgress < 50 ? '40%' : '74%', left: deliveryProgress < 50 ? (30 + deliveryProgress * 0.9) + '%' : (75 - (100 - deliveryProgress) * 0.9) + '%', transform: 'translate(-50%, -50%)', textAlign: 'center', transition: 'all 1s linear', zIndex: 6 }">
+                <div style="background: var(--secondary-color); color: black; padding: 6px; border-radius: 50%; box-shadow: 0 0 10px var(--secondary-color); display: inline-block;">🛵</div>
+                <div style="font-size: 0.65rem; font-weight: bold; margin-top: 2px; background: rgba(0,0,0,0.8); padding: 2px 4px; border-radius: 4px; white-space: nowrap;">Moto Repartidor ({{ deliveryProgress }}%)</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- REVIEWS TAB -->
+        <div v-if="currentTab === 'reviews'" style="max-width: 800px; margin: 0 auto;">
+          <h2 style="font-size: 2.2rem; margin-bottom: 30px; text-align: center;">¿Qué opinan nuestros Clientes?</h2>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start;">
+            <!-- Review Form -->
+            <form @submit.prevent="submitReview" class="glass-panel" style="padding: 30px;">
+              <h3 style="font-size: 1.4rem; margin-bottom: 20px;">Dejar mi Opinión</h3>
+              <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div>
+                  <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Tu Nombre</label>
+                  <input type="text" class="input-field" required v-model="newReviewName" placeholder="Ej. Laura M." />
+                </div>
+                <div>
+                  <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Clasificación</label>
+                  <div style="display: flex; gap: 10px;">
+                    <span v-for="star in 5" :key="star" @click="newReviewRating = star" style="cursor: pointer; font-size: 1.8rem; color: var(--secondary-color);">
+                      {{ star <= newReviewRating ? '★' : '☆' }}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">¿Recomiendas el lugar?</label>
+                  <div style="display: flex; gap: 15px;">
+                    <button type="button" :class="['btn-secondary', newReviewRecommend === 'SI' ? 'active' : '']" style="flex: 1;" @click="newReviewRecommend = 'SI'">👍 SÍ</button>
+                    <button type="button" :class="['btn-secondary', newReviewRecommend === 'NO' ? 'active' : '']" style="flex: 1;" @click="newReviewRecommend = 'NO'">👎 NO</button>
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Tu Comentario</label>
+                  <textarea class="input-field" rows="4" required v-model="newReviewComment" placeholder="Cuéntanos tu experiencia..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Enviar Opinión</button>
+              </div>
+            </form>
+
+            <!-- Reviews List -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <div v-for="rev in reviews" :key="rev.id" class="glass-panel" style="padding: 20px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                  <h4 style="font-weight: bold; margin: 0;">{{ rev.name }}</h4>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">{{ rev.date }}</span>
+                </div>
+                <div style="color: var(--secondary-color); font-size: 1.1rem; margin-bottom: 8px;">
+                  <span v-for="s in rev.rating">★</span><span v-for="s in (5 - rev.rating)">☆</span>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">"{{ rev.comment }}"</p>
+                <div style="font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
+                  <span>Recomienda:</span>
+                  <span :class="['badge', rev.recommend === 'SI' ? 'badge-vegan' : 'badge-special']" style="padding: 2px 8px; font-size: 0.65rem;">
+                    {{ rev.recommend }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SELLER TAB -->
+        <div v-if="currentTab === 'seller'" style="max-width: 900px; margin: 0 auto;">
+          <!-- Logueo Vendedor -->
+          <div v-if="!isSellerLoggedIn" style="max-width: 400px; margin: 60px auto;" class="glass-panel">
+            <div style="padding: 30px;">
+              <div style="text-align: center; margin-bottom: 25px;">
+                <h2 style="font-size: 1.6rem; margin: 0;">Portal de Vendedores</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Clasifica clientes y gestiona tus ventas diarias.</p>
+              </div>
+              <form @submit.prevent="handleSellerLogin" style="display: flex; flex-direction: column; gap: 15px;">
+                <div>
+                  <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Usuario Vendedor</label>
+                  <select class="input-field" v-model="loggedSellerUsername" style="background: var(--dark-bg);" required>
+                    <option value="">-- Seleccionar --</option>
+                    <option value="ana">Ana Laura (ana)</option>
+                    <option value="carlos">Carlos Javier (carlos)</option>
+                    <option value="marcos">Marcos Gabriel (marcos)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Contraseña</label>
+                  <input type="password" class="input-field" placeholder="Clave de acceso" v-model="sellerInputPass" required />
+                </div>
+                <p v-if="sellerLoginError" style="color: #ff4444; font-size: 0.8rem; text-align: center;">{{ sellerLoginError }}</p>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Ingresar al Portal</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Panel Vendedor Activo -->
+          <div v-else>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
+              <div>
+                <span class="badge badge-veg">Sesión Activa</span>
+                <h2 style="font-size: 2rem; margin: 5px 0 0 0;">Vendedor: {{ sellersCredentials[loggedSellerUsername].name }}</h2>
+              </div>
+              <button class="btn-secondary" @click="isSellerLoggedIn = false">Cerrar Sesión</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start;">
+              <!-- Form Clasificación -->
+              <form @submit.prevent="handleClientClassification" class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 20px;">Clasificar Comportamiento de Cliente</h3>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Nombre Completo del Cliente</label>
+                    <input type="text" class="input-field" required v-model="classClientName" placeholder="Ej. Carlos Giménez" />
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Teléfono Móvil</label>
+                    <input type="tel" class="input-field" required v-model="classClientPhone" placeholder="Ej. 11 5566-7788" />
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div>
+                      <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Clasificación</label>
+                      <select class="input-field" v-model="classClientTag" style="background: var(--dark-bg);">
+                        <option value="Excelente">Excelente 👍</option>
+                        <option value="Frecuente">Frecuente ⭐</option>
+                        <option value="Demorado">Demorado ⏳</option>
+                        <option value="Conflictivo">Conflictivo ⚠️</option>
+                        <option value="Dirección Difícil">Dirección Difícil 📍</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Puntuación de Confianza</label>
+                      <select class="input-field" v-model="classClientRating" style="background: var(--dark-bg);">
+                        <option value="5">5 Estrellas (Alta)</option>
+                        <option value="4">4 Estrellas</option>
+                        <option value="3">3 Estrellas (Media)</option>
+                        <option value="2">2 Estrellas</option>
+                        <option value="1">1 Estrella (Baja)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Notas de Comportamiento</label>
+                    <textarea class="input-field" rows="3" v-model="classClientNotes" placeholder="Detalles de pago, direcciones secundarias, etc..."></textarea>
+                  </div>
+                  <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Guardar Ficha de Cliente</button>
+                </div>
+              </form>
+
+              <!-- Pedidos de este vendedor -->
+              <div class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 15px;">Tus Ventas del Turno</h3>
+                <div style="font-size: 0.95rem; margin-bottom: 15px;">
+                  Total acumulado: <strong style="color: var(--accent-green);">${{ sellerTotalSales.toLocaleString() }}</strong>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px; max-height: 300px; overflow-y: auto;">
+                  <div v-for="s in sellerSales" :key="s.id" style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; fontWeight: bold; margin-bottom: 4px;">
+                      <span>ID: {{ s.id }}</span>
+                      <span style="color: var(--primary-color);">${{ s.amount.toLocaleString() }}</span>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ s.items }}</div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;">Pago: {{ s.method.toUpperCase() }}</div>
+                  </div>
+                  <p v-if="sellerSales.length === 0" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">Aún no se registran pedidos a tu nombre hoy.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB -->
+        <div v-if="currentTab === 'admin'">
+          <!-- Logueo Admin -->
+          <div v-if="!isAdminLoggedIn" style="max-width: 400px; margin: 60px auto;" class="glass-panel">
+            <div style="padding: 30px;">
+              <div style="text-align: center; margin-bottom: 25px;">
+                <h2 style="font-size: 1.6rem; margin: 0;">Portal de Administración</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Usa las credenciales de gerente.</p>
+              </div>
+              <form @submit.prevent="handleAdminLogin" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="text" class="input-field" placeholder="Usuario" v-model="adminUser" required />
+                <input type="password" class="input-field" placeholder="Contraseña" v-model="adminPass" required />
+                <p v-if="adminError" style="color: #ff4444; font-size: 0.8rem; text-align: center;">{{ adminError }}</p>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Ingresar</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Panel de Control General -->
+          <div v-else>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
+              <div>
+                <h2 style="font-size: 2rem; margin: 0;">Panel de Control General</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin: 5px 0 0 0;">Monitoreo de insumos, caja, vendedores y comportamiento de clientes.</p>
+              </div>
+              <button class="btn-secondary" @click="isAdminLoggedIn = false">Cerrar Sesión</button>
+            </div>
+
+            <!-- Stats -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) ; gap: 20px; margin-bottom: 40px;">
+              <div class="glass-panel" style="padding: 20px; display: flex; align-items: center; gap: 15px;">
+                <div style="background: rgba(0,230,118,0.15); color: var(--accent-green); padding: 12px; border-radius: 12px; font-size: 1.5rem;">$</div>
+                <div>
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">Caja Diaria Total</span>
+                  <h3 style="font-size: 1.5rem; font-weight: 800; margin: 0;">${{ adminTotalSales.toLocaleString() }}</h3>
+                </div>
+              </div>
+              <div class="glass-panel" style="padding: 20px; display: flex; align-items: center; gap: 15px;">
+                <div style="background: rgba(255,184,0,0.15); color: var(--secondary-color); padding: 12px; border-radius: 12px; font-size: 1.5rem;">📦</div>
+                <div>
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">Pedidos Totales</span>
+                  <h3 style="font-size: 1.5rem; font-weight: 800; margin: 0;">{{ sales.length }}</h3>
+                </div>
+              </div>
+              <div class="glass-panel" style="padding: 20px; display: flex; align-items: center; gap: 15px;">
+                <div style="background: rgba(171,71,188,0.15); color: var(--accent-purple); padding: 12px; border-radius: 12px; font-size: 1.5rem;">👥</div>
+                <div>
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">Clientes Clasificados</span>
+                  <h3 style="font-size: 1.5rem; font-weight: 800; margin: 0;">{{ customerClassifications.length }}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; flex-wrap: wrap; margin-bottom: 30px;">
+              <!-- Control Insumos -->
+              <div class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 20px;">Control de Stock de Ingredientes</h3>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                  <div v-for="item in stock" :key="item.id" style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <div>
+                      <h4 style="font-size: 0.95rem; font-weight: 600; margin: 0;">
+                        {{ item.name }}
+                        <span v-if="item.quantity <= item.min" class="badge badge-special" style="font-size: 0.65rem; padding: 1px 6px; margin-left: 6px;">STOCK BAJO</span>
+                      </h4>
+                      <span style="font-size: 0.8rem; color: var(--text-muted);">Mínimo: {{ item.min }} {{ item.unit }}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                      <button class="btn-secondary" style="padding: 4px 8px;" @click="updateStockValue(item.id, -1)">-1</button>
+                      <span :style="{ fontSize: '1rem', fontWeight: 'bold', width: '60px', textAlign: 'center', color: item.quantity <= item.min ? '#ff4444' : 'white' }">
+                        {{ item.quantity }} {{ item.unit }}
+                      </span>
+                      <button class="btn-primary" style="padding: 4px 8px;" @click="updateStockValue(item.id, 1)">+1</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Caja y Vendedores -->
+              <div class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 20px;">Caja Diaria e Historial</h3>
+                <div style="max-height: 200px; overflow-y: auto; margin-bottom: 20px;">
+                  <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                    <thead>
+                      <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);">
+                        <th style="padding: 8px 4px;">ID</th>
+                        <th style="padding: 8px 4px;">Vendedor</th>
+                        <th style="padding: 8px 4px;">Pago</th>
+                        <th style="padding: 8px 4px; text-align: right;">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="sale in sales" :key="sale.id" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="padding: 8px 4px; font-weight: bold;">{{ sale.id }}</td>
+                        <td style="padding: 8px 4px;">{{ sale.seller }}</td>
+                        <td style="padding: 8px 4px;"><span class="badge" style="font-size: 0.65rem; padding: 1px 6px; background: rgba(255,255,255,0.05);">{{ sale.method }}</span></td>
+                        <td style="padding: 8px 4px; text-align: right; font-weight: bold; color: var(--accent-green);">${{ sale.amount.toLocaleString() }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4 style="font-size: 1rem; margin-bottom: 10px;">Facturación por Vendedor:</h4>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <div v-for="seller in sellers" :key="seller" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+                    <span>{{ seller }}</span>
+                    <span style="font-weight: bold;">
+                      ${{ getSellerRevenue(seller).toLocaleString() }} ({{ getSellerSalesCount(seller) }} ped.)
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabla Clientes Clasificados -->
+            <div style="display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 30px; align-items: start;">
+              <div class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 20px;">Registro de Clasificación de Clientes (Vendedores)</h3>
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                  <thead>
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);">
+                      <th style="padding: 10px 6px;">Cliente</th>
+                      <th style="padding: 10px 6px;">Confianza</th>
+                      <th style="padding: 10px 6px;">Clasificación</th>
+                      <th style="padding: 10px 6px;">Notas</th>
+                      <th style="padding: 10px 6px;">Registró</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="client in customerClassifications" :key="client.id" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                      <td style="padding: 10px 6px;">
+                        <strong>{{ client.name }}</strong><br />
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{{ client.phone }}</span>
+                      </td>
+                      <td style="padding: 10px 6px; color: var(--secondary-color);">
+                        <span v-for="s in client.rating">★</span>
+                      </td>
+                      <td style="padding: 10px 6px;">
+                        <span class="badge badge-special" style="font-size: 0.65rem; padding: 2px 8px;">{{ client.tag }}</span>
+                      </td>
+                      <td style="padding: 10px 6px; color: var(--text-muted); font-size: 0.8rem;">{{ client.notes }}</td>
+                      <td style="padding: 10px 6px;">
+                        <strong>{{ client.seller }}</strong><br />
+                        <span style="font-size: 0.7rem; color: var(--text-muted);">{{ client.date }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Reporte Contable -->
+              <div class="glass-panel" style="padding: 25px;">
+                <h3 style="font-size: 1.3rem; margin-bottom: 15px;">Balance Contable Proyectado</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px;">Costos basados en insumos promedio (30% costo de materia prima base).</p>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
+                      <span>Ingresos Brutos</span>
+                      <span>${{ adminTotalSales.toLocaleString() }}</span>
+                    </div>
+                    <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px;">
+                      <div style="height: 100%; background: var(--accent-green); width: 100%; border-radius: 3px;"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
+                      <span>Costo de Mercadería (Est.)</span>
+                      <span>${{ Math.round(adminTotalSales * 0.3).toLocaleString() }}</span>
+                    </div>
+                    <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px;">
+                      <div style="height: 100%; background: var(--primary-color); width: 30%; border-radius: 3px;"></div>
+                    </div>
+                  </div>
+                  <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; margin-top: 5px;">
+                    <div style="display: flex; justify-content: space-between; font-weight: bold;">
+                      <span>Utilidad Neta (70%)</span>
+                      <span style="color: var(--accent-green);">${{ Math.round(adminTotalSales * 0.7).toLocaleString() }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Footer -->
+      <footer style="background: #07070a; border-top: 1px solid var(--card-border); padding: 40px 5%; text-align: center; font-size: 0.85rem; color: var(--text-muted);">
+        <p style="margin-bottom: 10px;">🍕 Pizza x Metro Premium - Sabor Gigante para Compartir. Compatible con Celulares y computadoras.</p>
+        <p>© 2026 Pizza x Metro Corp. Todos los derechos reservados.</p>
+      </footer>
+    </div>
+
+    <!-- Main Vue.js Application Logic -->
+    <script>
+      // Shared static datasets
+      const INITIAL_MENU = [
+        {
+          id: 'm1',
+          name: 'Especial de la Casa (Queso de Cabra)',
+          ingredients: 'Queso de cabra premium, cebolla caramelizada, nueces pecán, rúcula fresca y reducción de aceto balsámico',
+          price: 3600,
+          category: 'especialidad',
+          image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=600&auto=format&fit=crop&q=80',
+          badge: 'Estrella de la Casa',
+          badgeClass: 'badge-special'
+        },
+        {
+          id: 'm2',
+          name: 'Vegana Silvestre',
+          ingredients: 'Queso vegano de almendras, champiñones, pimientos asados, aceitunas negras y albahaca',
+          price: 3200,
+          category: 'vegana',
+          image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop&q=80',
+          badge: '100% Vegana',
+          badgeClass: 'badge-vegan'
+        },
+        {
+          id: 'm3',
+          name: 'Vegetariana Premium Sin TACC',
+          ingredients: 'Masa sin gluten certificada, mozzarella, corazones de alcaucil, tomates secos y pesto de albahaca',
+          price: 3400,
+          category: 'sin-tacc',
+          image: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=600&auto=format&fit=crop&q=80',
+          badge: 'Sin TACC / Apto Celíacos',
+          badgeClass: 'badge-tacc'
+        },
+        {
+          id: 'm4',
+          name: 'Fugazzeta Rellena x Metro',
+          ingredients: 'Masa doble rellena de mozzarella, cubierta de cebollas caramelizadas, orégano y aceite de oliva',
+          price: 2900,
+          category: 'clasica',
+          image: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=600&auto=format&fit=crop&q=80',
+          badge: 'Clásica Argentina',
+          badgeClass: 'badge-veg'
+        },
+        {
+          id: 'm5',
+          name: 'Super Pepperoni Extra Crispy',
+          ingredients: 'Salsa de tomates artesanales, mozzarella hilada, pepperoni crujiente y toque de miel picante',
+          price: 3100,
+          category: 'clasica',
+          image: 'https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?w=600&auto=format&fit=crop&q=80',
+          badge: 'Más Vendida',
+          badgeClass: 'badge-special'
+        }
+      ];
+
+      const PROMO_COMBOS = [
+        {
+          id: 'c1',
+          name: 'Combo Pareja Real',
+          description: '1/2 Metro de Especial de la Casa + 2 Bebidas grandes + 1 Porción de fainá gratis',
+          price: 7200,
+          image: 'https://images.unsplash.com/photo-1585238342024-78d387f4a707?w=600&auto=format&fit=crop&q=80',
+          badge: 'Promo Destacada'
+        },
+        {
+          id: 'c2',
+          name: 'Combo Familiar x Metro',
+          description: '1 Metro entero de pizza (hasta 4 sabores) + 1 Botella grande de bebida + Papas rústicas',
+          price: 13500,
+          image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop&q=80',
+          badge: 'Ideal Grupos'
+        }
+      ];
+
+      const INITIAL_STOCK = [
+        { id: 's1', name: 'Queso de cabra (kg)', quantity: 15, min: 5, unit: 'kg' },
+        { id: 's2', name: 'Harina sin TACC (kg)', quantity: 20, min: 8, unit: 'kg' },
+        { id: 's3', name: 'Mozzarella (kg)', quantity: 45, min: 15, unit: 'kg' },
+        { id: 's4', name: 'Cebolla (kg)', quantity: 30, min: 10, unit: 'kg' },
+        { id: 's5', name: 'Tomate seco (kg)', quantity: 8, min: 3, unit: 'kg' },
+        { id: 's6', name: 'Pepperoni (kg)', quantity: 12, min: 4, unit: 'kg' }
+      ];
+
+      const INITIAL_REVIEWS = [
+        { id: 1, name: 'Martín G.', rating: 5, recommend: 'SI', comment: 'La pizza con queso de cabra es de otro planeta. El formato por metro es ideal para compartir.', date: '2026-07-12' },
+        { id: 2, name: 'Sofía L.', rating: 5, recommend: 'SI', comment: 'Excelente que tengan opciones veganas y sin TACC que realmente sean ricas. Volveré a pedir.', date: '2026-07-13' },
+        { id: 3, name: 'Julián M.', rating: 4, recommend: 'SI', comment: 'Llegó súper rápido y caliente. Muy buena calidad de ingredientes.', date: '2026-07-13' }
+      ];
+
+      const SELLERS_CREDENTIALS = {
+        'ana': { name: 'Ana Laura', pass: 'ana123' },
+        'carlos': { name: 'Carlos Javier', pass: 'carlos123' },
+        'marcos': { name: 'Marcos Gabriel', pass: 'marcos123' }
+      };
+
+      const SELLERS = Object.values(SELLERS_CREDENTIALS).map(s => s.name);
+
+      const INITIAL_CUSTOMER_CLASSIFICATIONS = [
+        { id: 1, name: 'Martín G.', phone: '11 5566-7788', rating: 5, tag: 'Excelente', notes: 'Cliente muy amable, siempre propina y pago rápido.', seller: 'Ana Laura', date: '2026-07-13' },
+        { id: 2, name: 'Sofía L.', phone: '11 9988-7766', rating: 4, tag: 'Frecuente', notes: 'Pide todos los fines de semana. Opción sin TACC.', seller: 'Carlos Javier', date: '2026-07-13' }
+      ];
+
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            currentTab: 'menu',
+            cart: [],
+            checkoutStep: 0,
+            customerName: '',
+            customerPhone: '',
+            customerAddress: '',
+            paymentMethod: 'tarjeta',
+            selectedSeller: 'Ana Laura',
+            currentOrderId: '',
+
+            // Menu and promos
+            menu: INITIAL_MENU,
+            combos: PROMO_COMBOS,
+
+            // Reviews
+            reviews: [],
+            newReviewName: '',
+            newReviewRating: 5,
+            newReviewRecommend: 'SI',
+            newReviewComment: '',
+
+            // Admin Login
+            isAdminLoggedIn: false,
+            adminUser: '',
+            adminPass: '',
+            adminError: '',
+            stock: [],
+            sales: [],
+
+            // Seller Portal
+            isSellerLoggedIn: false,
+            loggedSellerUsername: '',
+            sellerInputPass: '',
+            sellerLoginError: '',
+            sellersCredentials: SELLERS_CREDENTIALS,
+            sellers: SELLERS,
+            customerClassifications: [],
+
+            // Customer Classification Form
+            classClientName: '',
+            classClientPhone: '',
+            classClientRating: 5,
+            classClientTag: 'Excelente',
+            classClientNotes: '',
+
+            // Delivery Map progress
+            deliveryProgress: 65
+          };
+        },
+        computed: {
+          cartQty() {
+            return this.cart.reduce((s, i) => s + i.qty, 0);
+          },
+          cartTotal() {
+            return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+          },
+          adminTotalSales() {
+            return this.sales.reduce((sum, s) => sum + s.amount, 0);
+          },
+          sellerSales() {
+            const currentSellerName = this.sellersCredentials[this.loggedSellerUsername]?.name;
+            if (!currentSellerName) return [];
+            return this.sales.filter(s => s.seller === currentSellerName);
+          },
+          sellerTotalSales() {
+            return this.sellerSales.reduce((sum, s) => sum + s.amount, 0);
+          }
+        },
+        methods: {
+          setTab(tab) {
+            this.currentTab = tab;
+            if (tab !== 'admin') this.isAdminLoggedIn = false;
+            if (tab !== 'seller') this.isSellerLoggedIn = false;
+          },
+          openCart() {
+            this.checkoutStep = 0;
+            this.setTab('menu');
+          },
+          addToCart(item, sizeName, sizeFactor) {
+            const finalPrice = Math.round(item.price * sizeFactor);
+            const cartItemId = `${item.id}-${sizeName.replace(' ', '')}`;
+            
+            const existing = this.cart.find(i => i.id === cartItemId);
+            if (existing) {
+              existing.qty += 1;
+            } else {
+              this.cart.push({
+                id: cartItemId,
+                baseId: item.id,
+                name: `${item.name} (${sizeName})`,
+                price: finalPrice,
+                qty: 1,
+                image: item.image,
+                ingredients: item.ingredients
+              });
+            }
+          },
+          addComboToCart(combo) {
+            const existing = this.cart.find(i => i.id === combo.id);
+            if (existing) {
+              existing.qty += 1;
+            } else {
+              this.cart.push({
+                id: combo.id,
+                baseId: combo.id,
+                name: combo.name,
+                price: combo.price,
+                qty: 1,
+                image: combo.image,
+                ingredients: combo.description
+              });
+            }
+          },
+          updateQty(id, change) {
+            const item = this.cart.find(i => i.id === id);
+            if (item) {
+              item.qty += change;
+              if (item.qty <= 0) {
+                this.cart = this.cart.filter(i => i.id !== id);
+              }
+            }
+          },
+          clearCart() {
+            this.cart = [];
+          },
+          resetCartFlow() {
+            this.clearCart();
+            this.checkoutStep = 0;
+          },
+          handleCheckout() {
+            if (!this.customerName || !this.customerPhone || !this.customerAddress) {
+              alert('Por favor completa todos los datos requeridos.');
+              return;
+            }
+
+            this.currentOrderId = `PM-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            // Deduct stock simulation
+            this.stock = this.stock.map(ing => {
+              if (ing.name.toLowerCase().includes('mozzarella')) {
+                ing.quantity = Math.max(0, parseFloat((ing.quantity - 0.5 * this.cart.length).toFixed(1)));
+              }
+              if (ing.name.toLowerCase().includes('harina') && this.cart.some(i => i.name.includes('Sin TACC'))) {
+                ing.quantity = Math.max(0, parseFloat((ing.quantity - 0.8).toFixed(1)));
+              }
+              if (ing.name.toLowerCase().includes('cabra') && this.cart.some(i => i.name.includes('Cabra'))) {
+                ing.quantity = Math.max(0, parseFloat((ing.quantity - 0.4).toFixed(1)));
+              }
+              return ing;
+            });
+            localStorage.setItem('pizza_stock', JSON.stringify(this.stock));
+
+            // Save sale
+            const newSale = {
+              id: this.currentOrderId,
+              seller: this.selectedSeller,
+              date: new Date().toISOString().split('T')[0],
+              amount: this.cartTotal,
+              items: this.cart.map(i => `${i.qty}x ${i.name}`).join(', '),
+              method: this.paymentMethod
+            };
+
+            this.sales.unshift(newSale);
+            localStorage.setItem('pizza_sales', JSON.stringify(this.sales));
+
+            this.checkoutStep = 2;
+          },
+          downloadReceipt() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+              orientation: 'portrait',
+              unit: 'mm',
+              format: [80, 180]
+            });
+
+            doc.setFont('Helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.text('PIZZA X METRO', 40, 15, { align: 'center' });
+            doc.setFontSize(8);
+            doc.setFont('Helvetica', 'normal');
+            doc.text('Premium Pizza Gourmet & Delivery', 40, 20, { align: 'center' });
+            doc.text('Av. Corrientes 1245, CABA', 40, 24, { align: 'center' });
+            doc.text('Tel: 011-4567-8910', 40, 28, { align: 'center' });
+            doc.text('----------------------------------------------------', 40, 32, { align: 'center' });
+
+            doc.setFont('Helvetica', 'bold');
+            doc.text(`TICKET DE PEDIDO: ${this.currentOrderId}`, 10, 38);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 10, 43);
+            doc.text(`Cliente: ${this.customerName}`, 10, 48);
+            doc.text(`Celular: ${this.customerPhone}`, 10, 53);
+            doc.text(`Direccion: ${this.customerAddress}`, 10, 58);
+            doc.text(`Vendedor: ${this.selectedSeller}`, 10, 63);
+            doc.text(`Pago: ${this.paymentMethod.toUpperCase()}`, 10, 68);
+            doc.text('----------------------------------------------------', 40, 72, { align: 'center' });
+
+            let yPos = 78;
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Detalle', 10, yPos);
+            doc.text('Subtotal', 70, yPos, { align: 'right' });
+            doc.setFont('Helvetica', 'normal');
+            
+            this.cart.forEach(item => {
+              yPos += 5;
+              const displayTitle = item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name;
+              doc.text(`${item.qty}x ${displayTitle}`, 10, yPos);
+              doc.text(`$${(item.price * item.qty).toLocaleString()}`, 70, yPos, { align: 'right' });
+            });
+
+            yPos += 7;
+            doc.text('----------------------------------------------------', 40, yPos, { align: 'center' });
+            yPos += 5;
+            doc.setFont('Helvetica', 'bold');
+            doc.text('TOTAL:', 10, yPos);
+            doc.text(`$${this.cartTotal.toLocaleString()}`, 70, yPos, { align: 'right' });
+            
+            yPos += 10;
+            doc.setFont('Helvetica', 'italic');
+            doc.setFontSize(7);
+            doc.text('¡Gracias por elegir la mejor Pizza x Metro!', 40, yPos, { align: 'center' });
+            yPos += 10;
+            doc.setFont('Helvetica', 'normal');
+            doc.text('|||||| |||| ||| ||||||| ||| |||||||', 40, yPos, { align: 'center' });
+            
+            doc.save(`Ticket-${this.currentOrderId}.pdf`);
+          },
+          submitReview() {
+            if (!this.newReviewName || !this.newReviewComment) {
+              alert('Por favor completa tu nombre y comentario.');
+              return;
+            }
+            const newRev = {
+              id: Date.now(),
+              name: this.newReviewName,
+              rating: parseInt(this.newReviewRating),
+              recommend: this.newReviewRecommend,
+              comment: this.newReviewComment,
+              date: new Date().toISOString().split('T')[0]
+            };
+            this.reviews.unshift(newRev);
+            localStorage.setItem('pizza_reviews', JSON.stringify(this.reviews));
+            this.newReviewName = '';
+            this.newReviewComment = '';
+            alert('¡Gracias por tu opinión!');
+          },
+          handleAdminLogin() {
+            if (this.adminUser === 'admin' && this.adminPass === 'pizza123') {
+              this.isAdminLoggedIn = true;
+              this.adminError = '';
+            } else {
+              this.adminError = 'Usuario o contraseña incorrectos.';
+            }
+          },
+          handleSellerLogin() {
+            const credentials = this.sellersCredentials[this.loggedSellerUsername];
+            if (credentials && credentials.pass === this.sellerInputPass) {
+              this.isSellerLoggedIn = true;
+              this.sellerLoginError = '';
+            } else {
+              this.sellerLoginError = 'Contraseña incorrecta.';
+            }
+          },
+          handleClientClassification() {
+            if (!this.classClientName || !this.classClientPhone) {
+              alert('Por favor completa los datos del cliente.');
+              return;
+            }
+            const currentSellerName = this.sellersCredentials[this.loggedSellerUsername].name;
+            const newClass = {
+              id: Date.now(),
+              name: this.classClientName,
+              phone: this.classClientPhone,
+              rating: parseInt(this.classClientRating),
+              tag: this.classClientTag,
+              notes: this.classClientNotes,
+              seller: currentSellerName,
+              date: new Date().toISOString().split('T')[0]
+            };
+            this.customerClassifications.unshift(newClass);
+            localStorage.setItem('pizza_customer_classifications', JSON.stringify(this.customerClassifications));
+            this.classClientName = '';
+            this.classClientPhone = '';
+            this.classClientNotes = '';
+            alert('¡Cliente clasificado correctamente!');
+          },
+          updateStockValue(id, amount) {
+            this.stock = this.stock.map(item => {
+              if (item.id === id) {
+                item.quantity = Math.max(0, parseFloat((item.quantity + amount).toFixed(1)));
+              }
+              return item;
+            });
+            localStorage.setItem('pizza_stock', JSON.stringify(this.stock));
+          },
+          getSellerRevenue(sellerName) {
+            return this.sales.filter(s => s.seller === sellerName).reduce((sum, s) => sum + s.amount, 0);
+          },
+          getSellerSalesCount(sellerName) {
+            return this.sales.filter(s => s.seller === sellerName).length;
+          }
+        },
+        mounted() {
+          // Load local storage states or defaults
+          const savedReviews = localStorage.getItem('pizza_reviews');
+          this.reviews = savedReviews ? JSON.parse(savedReviews) : INITIAL_REVIEWS;
+
+          const savedStock = localStorage.getItem('pizza_stock');
+          this.stock = savedStock ? JSON.parse(savedStock) : INITIAL_STOCK;
+
+          const savedSales = localStorage.getItem('pizza_sales');
+          this.sales = savedSales ? JSON.parse(savedSales) : [
+            { id: 'o-101', seller: 'Ana Laura', date: '2026-07-13', amount: 7200, items: '1x Combo Pareja Real', method: 'qr' },
+            { id: 'o-102', seller: 'Carlos Javier', date: '2026-07-13', amount: 3600, items: '1/4 Metro Especial de la Casa', method: 'tarjeta' }
+          ];
+
+          const savedClass = localStorage.getItem('pizza_customer_classifications');
+          this.customerClassifications = savedClass ? JSON.parse(savedClass) : INITIAL_CUSTOMER_CLASSIFICATIONS;
+
+          // Delivery movement interval
+          setInterval(() => {
+            this.deliveryProgress = this.deliveryProgress >= 100 ? 10 : this.deliveryProgress + 5;
+          }, 15000);
+        }
+      }).mount('#app');
+    </script>
+  </body>
+</html>
